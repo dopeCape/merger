@@ -1,0 +1,14 @@
+{
+  "name": "utils",
+  "version": "0.0.0",
+  "private": true,
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "scripts": {
+    "build": "echo 'Add your build script here'",
+    "test": "echo 'Add your test script here'"
+  },
+  "devDependencies": {
+    "typescript": "^5.0.0"
+  }
+}

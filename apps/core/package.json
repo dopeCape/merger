@@ -1,0 +1,14 @@
+{
+  "name": "core",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "build": "npm run build:api && npm run build:worker",
+    "build:api": "mkdir -p ../../dist/apps/core && go build -o ../../dist/apps/core/api ./cmd/api",
+    "build:worker": "mkdir -p ../../dist/apps/core && go build -o ../../dist/apps/core/worker ./cmd/worker",
+    "serve-api": "go run ./cmd/api/main.go",
+    "serve-worker": "go run ./cmd/worker/main.go",
+    "test": "go test ./...",
+    "dev": "npm run serve-api & npm run serve-worker"
+  }
+}

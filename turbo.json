@@ -1,19 +1,34 @@
 {
   "$schema": "https://turbo.build/schema.json",
-  "ui": "tui",
+  "globalDependencies": [
+    "**/.env.*local"
+  ],
   "tasks": {
     "build": {
-      "dependsOn": ["^build"],
-      "inputs": ["$TURBO_DEFAULT$", ".env*"],
-      "outputs": [".next/**", "!.next/cache/**"]
+      "dependsOn": [
+        "^build"
+      ],
+      "outputs": [
+        "dist/**",
+        ".next/**",
+        "build/**"
+      ]
     },
-    "lint": {
-      "dependsOn": ["^lint"]
-    },
-    "check-types": {
-      "dependsOn": ["^check-types"]
+    "lint": {},
+    "test": {
+      "dependsOn": [
+        "build"
+      ]
     },
     "dev": {
+      "cache": false,
+      "persistent": true
+    },
+    "serve-api": {
+      "cache": false,
+      "persistent": true
+    },
+    "serve-worker": {
       "cache": false,
       "persistent": true
     }
