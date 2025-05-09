@@ -1,15 +1,29 @@
 package main
 
 import (
-	"fmt"
-	"net/http"
+	api "github.com/dopeCape/merger/internall/api"
+	"github.com/dopeCape/merger/internall/pkg/db"
+	viper "github.com/spf13/viper"
 )
 
 func main() {
-	http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
-		fmt.Fprintf(w, "Hello from Go API Server!\n")
+	// TODO : fix this.
+	viper.SetConfigFile("/home/baby/workflow/projects/merger/apps/core/.env")
+	viper.ReadInConfig()
+	viper.AutomaticEnv()
+	err := db.InitDB(db.Config{
+		Host:     viper.GetString("DB_HOST"),
+		Port:     viper.GetString("DB_PORT"),
+		User:     viper.GetString("DB_USER"),
+		Password: viper.GetString("DB_PASSWORD"),
+		DBName:   viper.GetString("DB_NAME"),
+		SSLMode:  "disable",
 	})
-
-	fmt.Println("Starting API server on :8080")
-	http.ListenAndServe(":8080", nil)
+	if err != nil {
+		panic(err)
+	}
+	api.StartServer(api.ServerOpts{
+		Port: 8080,
+		Env:  api.PRODUCTION,
+	})
 }

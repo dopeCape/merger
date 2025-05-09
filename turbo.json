@@ -15,11 +15,7 @@
       ]
     },
     "lint": {},
-    "test": {
-      "dependsOn": [
-        "build"
-      ]
-    },
+    "test": {},
     "dev": {
       "cache": false,
       "persistent": true
@@ -31,6 +27,13 @@
     "serve-worker": {
       "cache": false,
       "persistent": true
+    },
+    "type-check": {},
+    "clean": {
+      "cache": false
     }
-  }
+  },
+  "globalEnv": [
+    "NODE_ENV"
+  ]
 }

@@ -1,0 +1,8 @@
+POST {{BASE_URL}}/v1/user/check
+Content-Type: application/json
+
+{
+"email":"t@t.com",
+"id":"asdf"
+}
+

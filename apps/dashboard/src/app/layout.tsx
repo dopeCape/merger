@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import { AuthProvider } from "@/lib/context/authContext";
+import { ProjectsProvider } from "@/lib/context/projectContext";
+import { Suspense } from "react";
+import { LoaderCircle } from "lucide-react";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -24,10 +28,19 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
+      <head>
+        <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&display=swap" rel="stylesheet" />
+      </head>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+        className={`${geistSans.variable} ${geistMono.variable} antialiased dark`}
       >
-        {children}
+        <Suspense fallback={<LoaderCircle className="text-primary animate-spin" />}>
+          <AuthProvider>
+            <ProjectsProvider>
+              {children}
+            </ProjectsProvider>
+          </AuthProvider>
+        </Suspense >
       </body>
     </html>
   );

@@ -26,13 +26,16 @@ yarn-debug.log*
 yarn-error.log*
 
 # local env files
-.env.local
+**/.env.local
 .env.development.local
 .env.test.local
 .env.production.local
-
+**/.env
 # turbo
 .turbo
+
+# go bins
+**/main
 
 # vercel
 .vercel
@@ -47,3 +50,13 @@ yarn-error.log*
 *.out
 go.work
 dist/
+
+todo.md
+prompt.txt
+whiteboard.md
+diagram.txt
+
+# Observability data 
+**/data/**
+
+**/out.*
