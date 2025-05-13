@@ -33,11 +33,11 @@ func NewUserService(obs *observibility.Observibility, repo repository.Repository
 	}
 }
 
-func (s *UserService) LoginUser(ctx context.Context, email, password string) (bool, error) {
+func (s *UserService) LoginUser(ctx context.Context, email, password string) (*entity.User, error) {
 	ctx, span := s.obs.Tracing.StartSpan(ctx, "UserService.LoginUser")
 	defer span.End()
 	if email == "" || password == "" {
-		return false, s.handleError(span, app_errors.BadRequest, errors.New("email and password cannot be empty"), "Invalid input: missing email or password", obs.Field{})
+		return nil, s.handleError(span, app_errors.BadRequest, errors.New("email and password cannot be empty"), "Invalid input: missing email or password", obs.Field{})
 	}
 
 	span.SetAttributes(map[string]string{
@@ -50,13 +50,13 @@ func (s *UserService) LoginUser(ctx context.Context, email, password string) (bo
 
 	userFromDb, err := s.repo.GetUserByEmail(ctx, email)
 	if err != nil {
-		return false, s.handleError(span, app_errors.InternalServerError, fmt.Errorf("Failed to get user from database: %w", err),
+		return nil, s.handleError(span, app_errors.InternalServerError, fmt.Errorf("Failed to get user from database: %w", err),
 			"Failed to login user", obs.Field{
 				"email": email,
 			})
 	}
 	if userFromDb == nil {
-		return false, s.handleError(span, app_errors.NotFound, errors.New("user not found"), "User not found", obs.Field{
+		return nil, s.handleError(span, app_errors.NotFound, errors.New("user not found"), "User not found", obs.Field{
 			"email": email,
 		})
 	}
@@ -66,11 +66,11 @@ func (s *UserService) LoginUser(ctx context.Context, email, password string) (bo
 
 	err = s.hashProvider.CompareHash([]byte(userFromDb.Password), []byte(userFromDb.Salt), []byte(password))
 	if err != nil {
-		return false, s.handleError(span, app_errors.Unauthorized, errors.New("invalid password"), "Invalid password", obs.Field{
+		return nil, s.handleError(span, app_errors.Unauthorized, errors.New("invalid password"), "Invalid password", obs.Field{
 			"email": email,
 		})
 	}
-	return true, nil
+	return userFromDb, nil
 }
 func (s *UserService) IsUserComplete(ctx context.Context, user *entity.User) (bool, error) {
 	ctx, span := s.obs.Tracing.StartSpan(ctx, "UserService.IsUserComplete")

@@ -17,7 +17,7 @@ type AuthenticatedUser struct {
 	Picture string `json:"picture"`
 }
 type Authentication interface {
-	Signin(provider string, providerOpts map[string]string) (string, error)
+	Signin(ctx context.Context, provider string, providerOpts map[string]string) (string, error)
 	Signup(ctx context.Context, provider string, providerOpts map[string]string) (string, error)
 	ListProviders() []Provider
 	AuthHandler() *http.Handler

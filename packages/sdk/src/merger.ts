@@ -92,6 +92,7 @@ export class Merger {
 export * from './types/index';
 export * from './types/project';
 export * from './types/envirnoment';
+export * from "./types/queue"
 export * from './authProvider';
 export * from './errors';
 export { Merger as default };

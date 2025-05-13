@@ -6,6 +6,7 @@ import (
 
 	auth "github.com/dopeCape/merger/internall/adapters/auth"
 	"github.com/dopeCape/merger/internall/adapters/observibility"
+	"github.com/dopeCape/merger/internall/adapters/queue"
 	"github.com/dopeCape/merger/internall/adapters/repository"
 	"github.com/dopeCape/merger/internall/adapters/services"
 	utils "github.com/dopeCape/merger/internall/adapters/utils"
@@ -16,6 +17,7 @@ import (
 
 func RegisterConfigs(c *dig.Container) {
 	c.Provide(func() observibility.ObservibilityOpts {
+		//TODO:FIX this
 		return observibility.ObservibilityOpts{
 			IsProduction: false,
 			Ip:           "",
@@ -24,6 +26,13 @@ func RegisterConfigs(c *dig.Container) {
 	})
 	c.Provide(func() context.Context {
 		return context.Background()
+	})
+
+	c.Provide(func() queue.AsynqCronManagerOpts {
+		return queue.AsynqCronManagerOpts{
+			SyncInterval: 30,
+		}
+
 	})
 
 	//TODO: move opts to env.
@@ -46,11 +55,19 @@ func RegisterRepositories(c *dig.Container) {
 	c.Provide(repository.NewRepository)
 }
 
+func RegisterQueueProvider(c *dig.Container) {
+	c.Provide(queue.NewAsynqCronManager)
+	c.Provide(queue.NewAsynqQueueManager)
+
+}
+
 func RegisterServices(c *dig.Container) {
 	c.Provide(services.NewUserService)
 	c.Provide(services.NewAPIKeyService)
 	c.Provide(services.NewProjectService)
 	c.Provide(services.NewEnvironmentService)
+	c.Provide(services.NewQueueService)
+	c.Provide(services.NewTaskService)
 }
 
 func RegisterHandlers(c *dig.Container) {
@@ -58,6 +75,8 @@ func RegisterHandlers(c *dig.Container) {
 	c.Provide(handlers.NewAPIKeyHandler)
 	c.Provide(handlers.NewProjectHandler)
 	c.Provide(handlers.NewEnvironmentHandler)
+	c.Provide(handlers.NewQueueHandler)
+	c.Provide(handlers.NewTaskHandler)
 }
 
 func RegisterUtils(c *dig.Container) {

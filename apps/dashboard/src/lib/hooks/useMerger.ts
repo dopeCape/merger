@@ -3,8 +3,8 @@
 import { useEffect, useState } from 'react';
 import Merger, { CookieAuthProvider } from '@merger/sdk';
 
-// Create a singleton instance to prevent recreation on every render
 let mergerClient: Merger | null = null;
+let isInitializing = false;
 
 /**
  * Hook to access the Merger SDK client
@@ -13,20 +13,39 @@ let mergerClient: Merger | null = null;
  */
 export function useMerger() {
   const [client, setClient] = useState<Merger | null>(mergerClient);
+  const [error, setError] = useState<Error | null>(null);
 
   useEffect(() => {
-    if (!mergerClient) {
+    if (mergerClient || isInitializing) {
+      return;
+    }
+    isInitializing = true;
+    try {
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
+      if (!apiUrl.startsWith('http')) {
+        throw new Error('Invalid API URL format');
+      }
       mergerClient = new Merger({
-        url: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080',
+        url: apiUrl,
         authProvider: new CookieAuthProvider(),
         retry: {
           maxRetries: 3,
         }
       });
-
       setClient(mergerClient);
+    } catch (err) {
+      isInitializing = false;
+      const errorMessage = err instanceof Error ? err : new Error('Failed to initialize Merger client');
+      setError(errorMessage);
+      console.error('Merger client initialization failed:', errorMessage);
     }
-  }, []);
-  return client;
-}
 
+    return () => {
+      if (!mergerClient) {
+        isInitializing = false;
+      }
+    };
+  }, []);
+
+  return { client, error };
+}

@@ -64,8 +64,9 @@ func RegisterRoutes() {
 		authService auth.Authentication,
 		opts auth_adapter.GoPkgzAuthenticationOpts,
 		apikeyService *services.APIKeyService,
-		environmentService *services.EnvironmentService,
 		environmentHandler *handlers.EnvironmentHandler,
+		queuHandler *handlers.QueueHandler,
+		taskHandler *handlers.TaskHandler,
 
 	) {
 		group.Use(middlewares.TracingMiddleware(obs))
@@ -75,6 +76,8 @@ func RegisterRoutes() {
 		routes.RegisterAPIKeyRoutes(group, apikeyHandler, obs, authService, apikeyService)
 		routes.RegisterProjectRoutes(group, projectHandler, obs, authService, apikeyService)
 		routes.RegisterEnvironmentRoutes(group, environmentHandler, obs, authService, apikeyService)
+		routes.RegisterQueueRoutes(group, queuHandler, obs, authService, apikeyService)
+		routes.RegisterTaskRoutes(group, taskHandler, obs, authService, apikeyService)
 	})
 
 	if err != nil {

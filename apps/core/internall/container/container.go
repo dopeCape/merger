@@ -10,6 +10,7 @@ func BuildContainer() *dig.Container {
 	RegisterUtils(container)
 	RegisterObservability(container)
 	RegisterRepositories(container)
+	RegisterQueueProvider(container)
 	RegisterServices(container)
 	RegisterHandlers(container)
 	RegisterAuthService(container)

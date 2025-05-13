@@ -10,6 +10,8 @@ import (
 type Status string
 type WebhookTrigger string
 
+type TaskType string
+
 const (
 	Success  Status = "success"
 	Failed   Status = "failed"
@@ -21,6 +23,11 @@ const (
 	OnSuccess WebhookTrigger = "onSuccess"
 	Both      WebhookTrigger = "both"
 	None      WebhookTrigger = "none"
+
+	Cron     TaskType = "cron"
+	Schedule TaskType = "Schedule"
+	Delay    TaskType = "delay"
+	Instant  TaskType = "instant"
 )
 
 type User struct {
@@ -73,28 +80,32 @@ type APIKeyResponse struct {
 }
 
 type Task struct {
-	Id             string   `gorm:"primarykey;unique" json:"id"`
-	Payload        string   `gorm:"serializer:json"`
-	Headers        []string `gorm:"serializer:json"`
-	URL            string
-	Retries        int
-	LastStatusCode int
-	MaxRetries     int
-	LastErr        string
-	CompletedAt    time.Time
-	LastErrAt      time.Time
-	Next           time.Time
-	CreatedAt      time.Time
-	UpdatedAt      time.Time
-	Queue          string `gorm:"index"`
-	Status         Status `gorm:"index"`
-	UserID         string `gorm:"index"`
-	SuccessLog     string
-	IsCron         bool
-	CronExpression string `validate:"cron"`
-	Executions     []Execution
-	WebhookURL     string
-	Webhook        WebhookTrigger
+	Id             string         `gorm:"primarykey;unique" json:"id"`
+	Payload        string         `gorm:"serializer:json" json:"payload"`
+	Headers        []string       `gorm:"serializer:json" json:"headers"`
+	URL            string         `json:"url"`
+	Type           TaskType       `json:"type"`
+	ScheduledAt    time.Time      `json:"scheduled_at"`
+	Delayed        time.Time      `json:"delayed_until"`
+	Retries        int            `json:"retries"`
+	Name           string         `json:"name"`
+	InternalId     string         `json:"internal_id"`
+	LastStatusCode int            `json:"last_status_code"`
+	MaxRetries     int            `json:"max_retries"`
+	Timeout        int            `json:"timeout"`
+	LastErr        string         `json:"last_error"`
+	CompletedAt    time.Time      `json:"completed_at"`
+	LastErrAt      time.Time      `json:"last_error_at"`
+	Next           time.Time      `json:"next_execution"`
+	UpdatedAt      time.Time      `json:"updated_at"`
+	QueueId        string         `gorm:"index" json:"queue_id"`
+	Status         Status         `gorm:"index" json:"status"`
+	CreatedBy      string         `gorm:"index" json:"created_by"`
+	SuccessLog     string         `json:"success_log"`
+	CronExpression string         `validate:"cron" json:"cron_expression"`
+	Executions     []Execution    `gorm:"serializer:json" json:"executions"`
+	WebhookURL     string         `json:"webhook_url"`
+	Webhook        WebhookTrigger `json:"webhook_trigger"`
 }
 
 type Project struct {
@@ -103,7 +114,6 @@ type Project struct {
 	UserId       string        `gorm:"index"`
 	Environments []Environment `gorm:"foreignKey:ProjectId"`
 }
-type Queues struct{}
 type Environment struct {
 	Id        string    `json:"id" gorm:"primaryKey"`
 	Name      string    `json:"name" gorm:"not null"`
@@ -111,6 +121,7 @@ type Environment struct {
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
 	Project   Project   `json:"-" gorm:"foreignKey:ProjectId;references:Id;constraint:OnDelete:CASCADE"`
+	Queues    []Queue   `json:"-" gorm:"foreignKey:EnvironmentId;references:Id;constraint:OnDelete:CASCADE"`
 }
 
 func (Environment) TableName() string {
@@ -127,3 +138,16 @@ type UpdateEnvironmentInput struct {
 	Id   string  `json:"id" validate:"required"`
 }
 type Execution struct{}
+
+type Queue struct {
+	Id            string `json:"id" gorm:"primaryKey"`
+	Name          string `json:"name"`
+	Priority      int    `json:"priority"`
+	Concurrency   int    `json:"concurrency"`
+	EnvironmentId string `json:"environment_id" gorm:"index"`
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
+
+	Tasks       []Task      `json:"tasks,omitempty" gorm:"foreignKey:QueueId;references:Id;constraint:OnDelete:CASCADE"`
+	Environment Environment `json:"-" gorm:"foreignKey:EnvironmentId;references:Id;constraint:OnDelete:CASCADE"`
+}

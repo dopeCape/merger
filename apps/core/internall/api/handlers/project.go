@@ -76,7 +76,6 @@ func (p *ProjectHandler) ListProjectsHandler(c *gin.Context) {
 	ctx := c.Request.Context()
 	ctx, span := p.obs.Tracing.StartSpan(ctx, "ListProjectsHandler")
 	defer span.End()
-
 	// Get authenticated user
 	user, authenticated := middlewares.GetUser(c)
 	if !authenticated {

@@ -1,6 +1,7 @@
 package middlewares
 
 import (
+	"fmt"
 	"strings"
 
 	"github.com/dopeCape/merger/internall/adapters/services"
@@ -123,6 +124,7 @@ func APIKeyOnlyMiddleware(apiKeyService *services.APIKeyService, obs *observibil
 			c.Abort()
 			return
 		}
+		fmt.Print(user.Id)
 
 		authenticatedUser := &auth.AuthenticatedUser{
 			ID:    user.Id,
@@ -148,6 +150,7 @@ func CombinedAuthMiddleware(authService auth.Authentication, apiKeyService *serv
 		defer span.End()
 
 		if user, success := tryAPIKeyAuth(c, apiKeyService, obs); success {
+			fmt.Println(user)
 			c.Set("user", user)
 			c.Set("userID", user.ID)
 			c.Set("userEmail", user.Email)
@@ -159,6 +162,7 @@ func CombinedAuthMiddleware(authService auth.Authentication, apiKeyService *serv
 		}
 
 		if user, success := tryJWTAuth(c, authService, obs); success {
+			fmt.Println(user)
 			c.Set("user", user)
 			c.Set("userID", user.ID)
 			c.Set("userEmail", user.Email)

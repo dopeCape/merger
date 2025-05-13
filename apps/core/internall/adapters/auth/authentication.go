@@ -2,7 +2,6 @@ package authentication
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"net/http"
 	"time"
@@ -21,7 +20,6 @@ import (
 	"github.com/dopeCape/merger/internall/ports/entity"
 	"github.com/go-pkgz/auth/v2"
 	"github.com/go-pkgz/auth/v2/avatar"
-	"github.com/go-pkgz/auth/v2/provider"
 	"github.com/go-pkgz/auth/v2/token"
 )
 
@@ -68,10 +66,10 @@ func NewGoPkgzAuthentication(ctx context.Context, obs *obs.Observibility, reposi
 	providers := make(map[string]string)
 	if opts.EnablePasswordAuth {
 		providers["local"] = "password"
-		service.AddDirectProvider("local", provider.CredCheckerFunc(func(user, password string) (ok bool, err error) {
-			authenticated, err := userService.LoginUser(ctx, user, password)
-			return authenticated, err
-		}))
+		// service.AddDirectProvider("local", provider.CredCheckerFunc(func(user, password string) (ok bool, err error) {
+		// 	authenticated, err := userService.LoginUser(ctx, user, password)
+		// 	return authenticated, err
+		// }))
 	}
 	return &goPkgzAuthentication{Auth: service, providers: providers, repository: repository, hashProvider: hashProvider, obs: obs, tokenService: token.NewService(token.Opts{
 		SecretReader: secretReader,
@@ -144,8 +142,48 @@ func (a *goPkgzAuthentication) Signup(ctx context.Context, provider string, prov
 	return "", appErr
 }
 
-func (a *goPkgzAuthentication) Signin(provider string, providerOpts map[string]string) (string, error) {
-	return "", errors.New("Not implemented")
+func (a *goPkgzAuthentication) Signin(ctx context.Context, provider string, providerOpts map[string]string) (string, error) {
+	ctx, span := a.obs.Tracing.StartSpan(ctx, "auth.Signin")
+	defer span.End()
+
+	if provider == "local" {
+		user, _ := a.userService.LoginUser(ctx, providerOpts["email"], providerOpts["password"])
+		token, err := a.generateCustomToken(user)
+		if err != nil {
+			appErr := custom_errors.NewAppError(custom_errors.InternalServerError, "Failed to generate token", err.Error(), nil)
+			span.RecordError(appErr, nil)
+			span.SetStatus(codes.Error, appErr.Message)
+			return "", appErr
+		}
+		return token, nil
+	}
+	appErr := custom_errors.NewAppError(custom_errors.BadRequest, "Provider not configured", "invalid_provider", nil)
+	span.RecordError(appErr, nil)
+	span.SetStatus(codes.Error, appErr.Message)
+	return "", appErr
+}
+
+func (a *goPkgzAuthentication) generateCustomToken(user *entity.User) (string, error) {
+	tokenID := uuid.New().String()
+	claims := token.Claims{
+		RegisteredClaims: jwt.RegisteredClaims{
+			Issuer:    a.opts.Issuer,
+			Audience:  jwt.ClaimStrings{"user"},
+			ExpiresAt: jwt.NewNumericDate(time.Now().Add(a.opts.TokenDuration)),
+			IssuedAt:  jwt.NewNumericDate(time.Now()),
+			ID:        tokenID,
+		},
+		User: &token.User{
+			ID:    user.Id,
+			Email: user.Email,
+			Name:  user.Name,
+		},
+	}
+	tkn, err := a.tokenService.Token(claims)
+	if err != nil {
+		return "", err
+	}
+	return tkn, nil
 }
 
 func (a *goPkgzAuthentication) generateAuthToken(user *entity.User) (string, error) {

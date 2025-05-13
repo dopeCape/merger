@@ -63,7 +63,6 @@ export default function Page() {
       setFormSuccess(true);
       reset();
 
-      // Reset success message after 3 seconds
       setTimeout(() => {
         setFormSuccess(false);
       }, 3000);

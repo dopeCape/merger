@@ -9,6 +9,13 @@ export {
   ListOptions,
   PaginatedResponse
 } from "./types/index"
+export {
+  Task,
+  CronTask,
+  CreateTaskInput,
+  UpdateTaskInput,
+} from "./types/task"
+
 
 export {
   Project,
@@ -16,6 +23,12 @@ export {
   UpdateProjectInput,
   ListProjectsResponse
 } from './types/project';
+
+export {
+  Queue,
+  CreateQueueInput,
+  UpdateQueueInput
+} from "./types/queue"
 
 export {
   AuthProvider,

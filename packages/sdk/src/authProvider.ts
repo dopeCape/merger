@@ -1,5 +1,7 @@
 // auth/authProvider.ts
 
+import { MergerError } from "./errors";
+
 /**
  * @description Auth provider that uses browser cookies for authentication.
  * Automatically sends HTTP-only cookies with requests.
@@ -50,8 +52,7 @@ class JWTAuthProvider implements AuthProvider {
   getAuthHeader() {
     const token = this.tokenProvider();
     if (!token) {
-      console.warn('JWTAuthProvider: No token provided');
-      return {};
+      throw new MergerError('JWT token not found');
     }
     return {
       "Authorization": `Bearer ${token}`
@@ -61,6 +62,7 @@ class JWTAuthProvider implements AuthProvider {
   shouldIncludeCredentials() {
     return false;
   }
+
 }
 
 /**
@@ -90,6 +92,7 @@ class ApiKeyAuthProvider implements AuthProvider {
   shouldIncludeCredentials() {
     return false;
   }
+
 }
 
 interface AuthProvider {

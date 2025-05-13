@@ -3,6 +3,7 @@ package handlers
 import (
 	"crypto/rand"
 	"encoding/hex"
+	"net/http"
 	"time"
 
 	"github.com/dopeCape/merger/internall/adapters/services"
@@ -19,6 +20,10 @@ import (
 type UserCheckSchema struct {
 	Email string `json:"email" validate:"required,email"`
 	Id    string `json:"id" validate:"required"`
+}
+type UserSigninSchema struct {
+	Email    string `json:"email" binding:"required,email"`
+	Password string `json:"password" binding:"required,min=8"`
 }
 type UserSignupSchema struct {
 	Email    string `json:"email" validate:"required,email"`
@@ -37,6 +42,52 @@ func NewUserHandler(userService *services.UserService, obs *observibility.Observ
 		obs:         obs,
 		authService: authService,
 	}
+}
+
+func (u *UserHandler) UserSigninHandler(c *gin.Context) {
+	ctx := c.Request.Context()
+	ctx, span := u.obs.Tracing.StartSpan(ctx, "UserSigninHandler")
+	defer span.End()
+
+	var body UserSigninSchema
+	if !utils.ParseAndValidate(&body, c.Request.Body, "Failed to sign in user", c) {
+		span.SetStatus(codes.Error, "Failed to validate request")
+		return
+	}
+
+	providerOpts := map[string]string{
+		"email":    body.Email,
+		"password": body.Password,
+	}
+
+	token, err := u.authService.Signin(ctx, "local", providerOpts)
+	if err != nil {
+		if appErr, ok := err.(errors.AppError); ok {
+			span.RecordError(appErr, nil)
+			span.SetStatus(codes.Error, appErr.Message)
+			utils.ErrorCreator(c, int(appErr.Status), appErr.Message, false, appErr.Err)
+		} else {
+			appErr := errors.NewAppError(errors.InternalServerError, "Failed to sign in user", err.Error(), nil)
+			span.RecordError(appErr, nil)
+			span.SetStatus(codes.Error, appErr.Message)
+			utils.ErrorCreator(c, int(appErr.Status), appErr.Message, false, appErr.Err)
+		}
+		return
+	}
+
+	c.SetCookie(
+		"JWT",
+		token,
+		86400,
+		"/",
+		"",
+		false,
+		true,
+	)
+
+	c.SetSameSite(http.SameSiteLaxMode)
+
+	utils.ResponseCreator(c, 200, "User signed in successfully", true, nil)
 }
 
 func (u *UserHandler) UserSignupHandler(c *gin.Context) {
@@ -82,7 +133,7 @@ func (u *UserHandler) UserSignupHandler(c *gin.Context) {
 		false,
 		true,
 	)
-
+	c.SetSameSite(http.SameSiteLaxMode)
 	utils.ResponseCreator(c, 201, "User signed up successfully", true, gin.H{"token": token})
 }
 

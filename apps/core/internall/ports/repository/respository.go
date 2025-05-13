@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"time"
 
 	"github.com/dopeCape/merger/internall/ports/entity"
 )
@@ -23,6 +24,15 @@ type UserFilter struct {
 	Name  string
 	Email string
 }
+type TaskFilter struct {
+	QueueId   string
+	Status    entity.Status
+	IsCron    bool
+	UserId    string
+	Type      entity.TaskType
+	StartDate time.Time
+	EndDate   time.Time
+}
 
 type UserRepository interface {
 	GetUserById(ctx context.Context, id string) (*entity.User, error)
@@ -35,6 +45,13 @@ type ProjectRepository interface {
 	GetProjectById(ctx context.Context, id string) (*entity.Project, error)
 	CreateProject(ctx context.Context, project *entity.Project) (*entity.Project, error)
 	GetProjectsByUserId(ctx context.Context, userId string, opts QueryOpts) (PaginatedResult[*entity.Project], error)
+}
+type TaskRepository interface {
+	CreateTask(ctx context.Context, task *entity.Task) (*entity.Task, error)
+	GetTaskById(ctx context.Context, id string) (*entity.Task, error)
+	GetTasks(ctx context.Context, filter TaskFilter, opts QueryOpts) (PaginatedResult[*entity.Task], error)
+	UpdateTask(ctx context.Context, task *entity.Task) (*entity.Task, error)
+	DeleteTask(ctx context.Context, id string) error
 }
 
 type APIKeyRepository interface {
@@ -50,7 +67,18 @@ type APIKeyRepository interface {
 
 	DeleteAPIKey(ctx context.Context, keyId string) error
 }
-
+type QueueRepository interface {
+	CreateQueue(ctx context.Context, queue *entity.Queue) (*entity.Queue, error)
+	GetQueueById(ctx context.Context, id string) (*entity.Queue, error)
+	GetQueuesByEnvironmentId(ctx context.Context, environmentId string, opts QueryOpts) (PaginatedResult[*entity.Queue], error)
+	GetQueues(ctx context.Context, filter QueueFilter, opts QueryOpts) (PaginatedResult[*entity.Queue], error)
+	UpdateQueue(ctx context.Context, queue *entity.Queue) (*entity.Queue, error)
+	DeleteQueue(ctx context.Context, id string) error
+}
+type QueueFilter struct {
+	Name          string
+	EnvironmentId string
+}
 type EnvironmentRepository interface {
 	CreateEnvironment(ctx context.Context, environment *entity.Environment) (*entity.Environment, error)
 	GetEnvironmentById(ctx context.Context, id string) (*entity.Environment, error)
@@ -59,10 +87,11 @@ type EnvironmentRepository interface {
 	UpdateEnvironment(ctx context.Context, id string, updates map[string]interface{}) error
 	DeleteEnvironment(ctx context.Context, id string) error
 }
-
 type Repository interface {
 	UserRepository
 	ProjectRepository
 	APIKeyRepository
 	EnvironmentRepository
+	QueueRepository
+	TaskRepository
 }

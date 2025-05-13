@@ -4,7 +4,6 @@ import { createContext, useContext, useEffect, useState, ReactNode } from 'react
 import { useRouter } from 'next/navigation';
 import config from '../config';
 
-// Define user type based on your JWT structure
 interface User {
   name: string;
   id: string;
@@ -69,7 +68,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   };
 
-  // Initial auth check
   useEffect(() => {
     checkAuth();
     //
@@ -80,24 +78,22 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     // return () => clearInterval(intervalId);
   }, []);
 
-  // Login function
   const login = async (email: string, password: string) => {
     setIsLoading(true);
     try {
-      const response = await fetch(`${config.API_URL}/api/v1/auth/local/login`, {
+      const response = await fetch(`${config.API_URL}/api/v1/login`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        credentials: 'include', // Important to receive and store cookies
-        body: JSON.stringify({ user: email, passwd: password }),
+        credentials: 'include',
+        body: JSON.stringify({ email: email, password: password }),
       });
 
       if (!response.ok) {
         const error = await response.json();
         throw new Error(error.message || 'Login failed');
       }
-
       await checkAuth();
       router.push('/dashboard');
     } catch (error) {
@@ -141,7 +137,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   };
 
-  // Logout function
   const logout = async () => {
     try {
       await fetch(`${config.API_URL}/api/v1/auth/logout`, {
@@ -149,7 +144,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         credentials: 'include',
       });
 
-      // Delete JWT cookie on client side
       document.cookie = "JWT=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
 
       setUser(null);
@@ -157,7 +151,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       router.push('/login');
     } catch (error) {
       console.error('Logout error:', error);
-      // Even if the API call fails, clear the user state and cookie
       document.cookie = "JWT=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
       setUser(null);
       setIsAuthenticated(false);
