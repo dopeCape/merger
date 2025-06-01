@@ -7,43 +7,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { EnvironmentSwitcher } from "@/components/environment-switcher"
 import { CreateTaskSheet } from "@/components/create-task-sheet"
-import { Clock, Database, PlayCircle } from "lucide-react"
+import { Clock, Database, Loader2 } from "lucide-react"
 import { useRouter } from "next/navigation"
-
-const queues = [
-  {
-    id: "q1",
-    name: "default",
-    tasks: 45,
-    pendingTasks: 5,
-    processingRate: "120/min",
-    status: "active",
-  },
-  {
-    id: "q2",
-    name: "high-priority",
-    tasks: 12,
-    pendingTasks: 2,
-    processingRate: "60/min",
-    status: "active",
-  },
-  {
-    id: "q3",
-    name: "low-priority",
-    tasks: 78,
-    pendingTasks: 15,
-    processingRate: "30/min",
-    status: "active",
-  },
-  {
-    id: "q4",
-    name: "scheduled",
-    tasks: 23,
-    pendingTasks: 0,
-    processingRate: "10/min",
-    status: "active",
-  },
-]
+import { useEnvironments } from "@/lib/context/environmentContext"
+import { useProjects } from "@/lib/context/projectContext"
+import { Skeleton } from "@/components/ui/skeleton"
+import Merger, { CookieAuthProvider, Queue } from '@merger/sdk'
+import { useMerger } from "@/lib/hooks/useMerger";
 
 // Animation properties
 const animationProps = {
@@ -66,17 +36,43 @@ const animationProps = {
   },
 }
 
+
+
 export default function DashboardPage() {
   useOnboardingRedirect({
     mode: 'not-onboarded'
   });
 
   const router = useRouter()
+  const { client } = useMerger();
   const [isLoaded, setIsLoaded] = useState(false)
+  const [queues, setQueues] = useState<Queue[]>([])
+  const [isLoadingQueues, setIsLoadingQueues] = useState(true)
+  const { selectedEnvironment } = useEnvironments()
+  const { selectedProject } = useProjects()
 
   useEffect(() => {
     setIsLoaded(true)
   }, [])
+
+  useEffect(() => {
+    const fetchQueues = async () => {
+      if (!selectedProject?.id || !selectedEnvironment?.id) return;
+
+      setIsLoadingQueues(true)
+      try {
+        const queuesResponse = await client?.projects(selectedProject.id).environment(selectedEnvironment.id).listQueues()
+        setQueues(queuesResponse?.items || [])
+      } catch (error) {
+        console.error("Failed to fetch queues:", error)
+        setQueues([])
+      } finally {
+        setIsLoadingQueues(false)
+      }
+    }
+
+    fetchQueues()
+  }, [selectedProject?.id, selectedEnvironment?.id])
 
   return (
     <ProtectedRoute>
@@ -90,6 +86,13 @@ export default function DashboardPage() {
           <div className="flex items-center space-x-2">
             <EnvironmentSwitcher path="" />
             <CreateTaskSheet />
+            <button
+              className="bg-primary text-primary-foreground hover:bg-primary/90 px-4 py-2 rounded w-full"
+              onClick={() => router.push(`/project/${selectedProject?.id}/${selectedEnvironment?.id}/queues/new`)}
+            >
+              Create Queue
+            </button>
+
           </div>
         </div>
         <Tabs defaultValue="overview" className="space-y-4">
@@ -97,119 +100,94 @@ export default function DashboardPage() {
             <TabsTrigger value="overview">Overview</TabsTrigger>
           </TabsList>
           <TabsContent value="overview" className="space-y-4">
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.1, duration: 0.4 }}
-              >
-                <Card className="border-destructive/20 hover:border-destructive/40 transition-colors">
-                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium">Total Queues</CardTitle>
-                    <Database className="h-4 w-4 text-destructive" />
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-2xl font-bold">12</div>
-                    <p className="text-xs text-muted-foreground">+2 from last month</p>
-                  </CardContent>
-                </Card>
-              </motion.div>
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.2, duration: 0.4 }}
-              >
-                <Card className="border-destructive/20 hover:border-destructive/40 transition-colors">
-                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium">Active Tasks</CardTitle>
-                    <Clock className="h-4 w-4 text-destructive" />
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-2xl font-bold">132</div>
-                    <p className="text-xs text-muted-foreground">+22% from last week</p>
-                  </CardContent>
-                </Card>
-              </motion.div>
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.3, duration: 0.4 }}
-              >
-                <Card className="border-destructive/20 hover:border-destructive/40 transition-colors">
-                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium">Executions Today</CardTitle>
-                    <PlayCircle className="h-4 w-4 text-destructive" />
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-2xl font-bold">2,345</div>
-                    <p className="text-xs text-muted-foreground">+12% from yesterday</p>
-                  </CardContent>
-                </Card>
-              </motion.div>
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.4, duration: 0.4 }}
-              >
-                <Card className="border-destructive/20 hover:border-destructive/40 transition-colors">
-                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium">Error Rate</CardTitle>
-                    <div className="flex items-center justify-center h-4 w-4 rounded-full bg-destructive/10 text-destructive">
-                      <span className="text-xs font-medium">%</span>
-                    </div>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-2xl font-bold">0.8%</div>
-                    <p className="text-xs text-muted-foreground">-0.2% from last week</p>
-                  </CardContent>
-                </Card>
-              </motion.div>
-            </div>
-
-            <h3 className="text-lg font-medium mt-8 mb-4">Current Queues</h3>
-            <div className="grid gap-4 sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
-              {queues.map((queue, index) => (
-                <motion.div
-                  key={queue.id}
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.1 * index, duration: 0.4 }}
-                  whileHover={{ scale: 1.02 }}
-                  onClick={() => router.push(`/queues/${queue.id}`)}
-                >
-                  <Card className="border-destructive/20 hover:border-destructive/40 transition-colors cursor-pointer">
+            <h3 className="text-lg font-medium mt-8 mb-4">Your Queues</h3>
+            {isLoadingQueues ? (
+              // Skeleton Loading State
+              <div className="grid gap-4 sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
+                {[1, 2, 3].map((idx) => (
+                  <Card key={idx} className="border-muted">
                     <CardHeader className="pb-2">
-                      <CardTitle className="text-md font-medium">{queue.name}</CardTitle>
-                      <CardDescription>
-                        {queue.status === "active" ? (
-                          <span className="text-sm text-green-500 flex items-center">
-                            <span className="h-2 w-2 rounded-full bg-green-500 inline-block mr-1"></span> Active
-                          </span>
-                        ) : (
-                          <span className="text-sm text-muted-foreground">Paused</span>
-                        )}
-                      </CardDescription>
+                      <Skeleton className="h-5 w-1/2" />
+                      <Skeleton className="h-4 w-1/4 mt-1" />
                     </CardHeader>
                     <CardContent>
-                      <div className="flex justify-between items-center text-sm">
+                      <div className="flex justify-between items-center">
                         <div>
-                          <p className="text-muted-foreground">Tasks</p>
-                          <p className="font-medium">{queue.tasks}</p>
+                          <Skeleton className="h-4 w-16 mb-2" />
+                          <Skeleton className="h-4 w-8" />
                         </div>
                         <div>
-                          <p className="text-muted-foreground">Pending</p>
-                          <p className="font-medium">{queue.pendingTasks}</p>
+                          <Skeleton className="h-4 w-16 mb-2" />
+                          <Skeleton className="h-4 w-8" />
                         </div>
                         <div>
-                          <p className="text-muted-foreground">Rate</p>
-                          <p className="font-medium">{queue.processingRate}</p>
+                          <Skeleton className="h-4 w-16 mb-2" />
+                          <Skeleton className="h-4 w-12" />
                         </div>
                       </div>
                     </CardContent>
                   </Card>
-                </motion.div>
-              ))}
-            </div>
+                ))}
+              </div>
+            ) : queues.length === 0 ? (
+              // Empty State
+              <Card className="p-8 text-center">
+                <CardContent className="pt-6">
+                  <Database className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+                  <h3 className="text-lg font-medium mb-2">No Queues Found</h3>
+                  <p className="text-muted-foreground mb-4">
+                    You don't have any queues in this environment yet.
+                  </p>
+                  <button
+                    className="bg-primary text-primary-foreground hover:bg-primary/90 px-4 py-2 rounded"
+                    onClick={() => router.push(`/project/${selectedProject?.id}/${selectedEnvironment?.id}/queues/new`)}
+                  >
+                    Create Queue
+                  </button>
+                </CardContent>
+              </Card>
+            ) : (
+              // Loaded Queues
+              <div className="grid gap-4 sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
+                {queues.map((queue, index) => (
+                  <motion.div
+                    key={queue.id}
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.1 * index, duration: 0.4 }}
+                    whileHover={{ scale: 1.02 }}
+                    onClick={() => router.push(`/project/${selectedProject?.id}/${selectedEnvironment?.id}/queues/${queue.id}`)}
+                  >
+                    <Card className="border-destructive/20 hover:border-destructive/40 transition-colors cursor-pointer">
+                      <CardHeader className="pb-2">
+                        <CardTitle className="text-md font-medium">{queue.name}</CardTitle>
+                        <CardDescription>
+                          <span className="text-sm text-green-500 flex items-center">
+                            <span className="h-2 w-2 rounded-full bg-green-500 inline-block mr-1"></span> Active
+                          </span>
+                        </CardDescription>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="flex justify-between items-center text-sm">
+                          <div>
+                            <p className="text-muted-foreground">Priority</p>
+                            <p className="font-medium">{queue.priority || 1}</p>
+                          </div>
+                          <div>
+                            <p className="text-muted-foreground">Concurrency</p>
+                            <p className="font-medium">{queue.concurrency || 5}</p>
+                          </div>
+                          <div>
+                            <p className="text-muted-foreground">Created</p>
+                            <p className="font-medium">{new Date(queue.created_at).toLocaleDateString()}</p>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  </motion.div>
+                ))}
+              </div>
+            )}
           </TabsContent>
         </Tabs>
       </motion.div>

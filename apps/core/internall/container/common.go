@@ -12,6 +12,10 @@ import (
 	utils "github.com/dopeCape/merger/internall/adapters/utils"
 	"github.com/dopeCape/merger/internall/api/handlers"
 	"github.com/dopeCape/merger/internall/pkg/db"
+	obs "github.com/dopeCape/merger/internall/ports/observibility"
+
+	repo "github.com/dopeCape/merger/internall/ports/repository"
+	"github.com/hibiken/asynq"
 	"go.uber.org/dig"
 )
 
@@ -27,12 +31,22 @@ func RegisterConfigs(c *dig.Container) {
 	c.Provide(func() context.Context {
 		return context.Background()
 	})
+	c.Provide(func() queue.TaskHandlerOpts {
+		return queue.TaskHandlerOpts{
+			RequestTimeout: 30 * time.Second,
+			ChannelBuffer:  1000,
+		}
+	})
 
 	c.Provide(func() queue.AsynqCronManagerOpts {
 		return queue.AsynqCronManagerOpts{
 			SyncInterval: 30,
 		}
 
+	})
+
+	c.Provide(func() queue.TaskHandlerConfig {
+		return queue.TaskHandlerConfig{}
 	})
 
 	//TODO: move opts to env.
@@ -59,6 +73,16 @@ func RegisterQueueProvider(c *dig.Container) {
 	c.Provide(queue.NewAsynqCronManager)
 	c.Provide(queue.NewAsynqQueueManager)
 
+	c.Provide(func() *asynq.Inspector {
+		redisOpt := asynq.RedisClientOpt{
+			Addr: "localhost:6379", // TODO: Configure from environment
+		}
+		return asynq.NewInspector(redisOpt)
+	})
+
+	c.Provide(queue.NewTaskHandler)
+
+	c.Provide(queue.InitTaskUpdateChannel, dig.As(new(func())))
 }
 
 func RegisterServices(c *dig.Container) {
@@ -68,6 +92,18 @@ func RegisterServices(c *dig.Container) {
 	c.Provide(services.NewEnvironmentService)
 	c.Provide(services.NewQueueService)
 	c.Provide(services.NewTaskService)
+	c.Provide(services.NewExecutionService)
+}
+
+func RegisterWorkers(c *dig.Container) {
+	c.Provide(func(
+		handler *queue.TaskHandler,
+		obs *obs.Observibility,
+		repo repo.Repository,
+		opts queue.TaskHandlerOpts,
+	) *queue.TaskWorker {
+		return queue.NewTaskWorker(handler, obs, repo, opts)
+	})
 }
 
 func RegisterHandlers(c *dig.Container) {
@@ -77,6 +113,7 @@ func RegisterHandlers(c *dig.Container) {
 	c.Provide(handlers.NewEnvironmentHandler)
 	c.Provide(handlers.NewQueueHandler)
 	c.Provide(handlers.NewTaskHandler)
+	c.Provide(handlers.NewExecutionHandler)
 }
 
 func RegisterUtils(c *dig.Container) {

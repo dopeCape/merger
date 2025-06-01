@@ -17,12 +17,6 @@ export function ProjectLayoutChild({ pid, children }: { pid: string, children: R
   useEffect(() => {
     if (isLoading) return;
 
-    const project = getProjectById(pid);
-    if (!project) {
-      console.error(`Project with ID ${pid} not found`);
-      router.replace('/');
-      return;
-    }
 
     selectProject(pid);
     setIsInitialized(true);

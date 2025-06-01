@@ -52,6 +52,7 @@ export function EnvironmentsProvider({ children, projectId }: EnvironmentsProvid
 
   useEffect(() => {
     const id = projectId || selectedProject?.id;
+    console.log(selectedProject)
     if (client && id) {
       refreshEnvironments(id);
     }
@@ -68,7 +69,6 @@ export function EnvironmentsProvider({ children, projectId }: EnvironmentsProvid
     const id = projectIdToUse || projectId || selectedProject?.id;
 
     if (!client || !id) return;
-
     setIsLoading(true);
     setError(null);
 

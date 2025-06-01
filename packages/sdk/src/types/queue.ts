@@ -4,8 +4,8 @@ export interface Queue {
   priority: number;
   concurrency: number;
   environmentId: string;
-  createdAt: string;
-  updatedAt: string;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface CreateQueueInput {

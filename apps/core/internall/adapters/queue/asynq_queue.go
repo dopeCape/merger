@@ -30,7 +30,7 @@ type AsynqQueueManager struct {
 
 func NewAsynqQueueManager(obs *observibility.Observibility) queue_manager.QueueManager {
 	redisConfig := asynq.RedisClientOpt{
-		Addr: "",
+		Addr: "localhost:6379",
 	}
 	asynqConfig := asynq.Config{}
 	server := asynq.NewServer(redisConfig, asynqConfig)
@@ -44,8 +44,61 @@ func NewAsynqQueueManager(obs *observibility.Observibility) queue_manager.QueueM
 	}
 }
 
-func (q *AsynqQueueManager) newTask(payload []byte, maxRetries int, timeout int) *asynq.Task {
-	return asynq.NewTask("task:post", payload, asynq.MaxRetry(maxRetries), asynq.Timeout(time.Second*time.Duration(timeout)))
+func (q *AsynqQueueManager) newTask(task *entity.Task) *asynq.Task {
+	payload := map[string]interface{}{
+		"url":     task.URL,
+		"payload": task.Payload,
+		"headers": task.Headers,
+		"task_id": task.Id,
+	}
+	payloadBytes, _ := json.Marshal(payload)
+	return asynq.NewTask("task:post", payloadBytes, asynq.MaxRetry(task.MaxRetries), asynq.Timeout(time.Second*time.Duration(task.Timeout)))
+}
+
+func (q *AsynqQueueManager) Enqueue(ctx context.Context, task *entity.Task) (string, error) {
+	ctx, span := q.obs.Tracing.StartSpan(ctx, "AsynqQueueManager.Enqueue")
+	defer span.End()
+
+	if task == nil {
+		return "", q.handleError(span, app_errors.BadRequest, errors.New("task cannot be nil"), "Invalid input: nil task", obs.Field{})
+	}
+
+	span.SetAttributes(map[string]string{
+		"task_id": task.Id,
+		"queue":   task.QueueId,
+	})
+
+	q.obs.Logger.Debug("Enqueueing task", obs.Field{
+		"task_id": task.Id,
+		"queue":   task.QueueId,
+	})
+
+	tk := q.newTask(task)
+	var opts []asynq.Option
+	if task.QueueId != "" {
+		queueName := task.QueueId
+		opts = append(opts, asynq.Queue(queueName))
+	}
+
+	taskInfo, err := q.client.Enqueue(tk, opts...)
+	if err != nil {
+		return "", q.handleError(span, app_errors.InternalServerError,
+			fmt.Errorf("failed to enqueue task: %w", err),
+			"Failed to enqueue task",
+			obs.Field{
+				"task_id": task.Id,
+				"queue":   task.QueueId,
+			})
+	}
+
+	span.SetStatus(codes.Ok, "Task enqueued successfully")
+	q.obs.Logger.Info("Task enqueued successfully", obs.Field{
+		"task_id":  task.Id,
+		"queue":    task.QueueId,
+		"asynq_id": taskInfo.ID,
+	})
+
+	return taskInfo.ID, nil
 }
 
 func (q *AsynqQueueManager) EnqueueAt(ctx context.Context, task *entity.Task) (string, error) {
@@ -66,7 +119,7 @@ func (q *AsynqQueueManager) EnqueueAt(ctx context.Context, task *entity.Task) (s
 		"scheduled_at": task.ScheduledAt,
 	})
 
-	tk := q.newTask([]byte(task.Payload), task.MaxRetries, task.Timeout)
+	tk := q.newTask(task)
 
 	var opts []asynq.Option
 	if task.QueueId != "" {
@@ -121,7 +174,7 @@ func (q *AsynqQueueManager) EnqueueWithDelay(ctx context.Context, task *entity.T
 		"delay":   delay.String(),
 	})
 
-	tk := q.newTask([]byte(task.Payload), task.MaxRetries, task.Timeout)
+	tk := q.newTask(task)
 
 	var opts []asynq.Option
 	if task.QueueId != "" {
@@ -145,53 +198,6 @@ func (q *AsynqQueueManager) EnqueueWithDelay(ctx context.Context, task *entity.T
 	q.obs.Logger.Info("Task enqueued with delay successfully", obs.Field{
 		"task_id":  task.Id,
 		"delay":    delay.String(),
-		"asynq_id": taskInfo.ID,
-	})
-
-	return taskInfo.ID, nil
-}
-
-func (q *AsynqQueueManager) Enqueue(ctx context.Context, task *entity.Task) (string, error) {
-	ctx, span := q.obs.Tracing.StartSpan(ctx, "AsynqQueueManager.Enqueue")
-	defer span.End()
-
-	if task == nil {
-		return "", q.handleError(span, app_errors.BadRequest, errors.New("task cannot be nil"), "Invalid input: nil task", obs.Field{})
-	}
-
-	span.SetAttributes(map[string]string{
-		"task_id": task.Id,
-		"queue":   task.QueueId,
-	})
-
-	q.obs.Logger.Debug("Enqueueing task", obs.Field{
-		"task_id": task.Id,
-		"queue":   task.QueueId,
-	})
-
-	tk := q.newTask([]byte(task.Payload), task.MaxRetries, task.Timeout)
-
-	var opts []asynq.Option
-	if task.QueueId != "" {
-		queueName := task.QueueId
-		opts = append(opts, asynq.Queue(queueName))
-	}
-
-	taskInfo, err := q.client.Enqueue(tk, opts...)
-	if err != nil {
-		return "", q.handleError(span, app_errors.InternalServerError,
-			fmt.Errorf("failed to enqueue task: %w", err),
-			"Failed to enqueue task",
-			obs.Field{
-				"task_id": task.Id,
-				"queue":   task.QueueId,
-			})
-	}
-
-	span.SetStatus(codes.Ok, "Task enqueued successfully")
-	q.obs.Logger.Info("Task enqueued successfully", obs.Field{
-		"task_id":  task.Id,
-		"queue":    task.QueueId,
 		"asynq_id": taskInfo.ID,
 	})
 
@@ -514,7 +520,7 @@ func (q *AsynqQueueManager) RunNow(ctx context.Context, task *entity.Task) error
 }
 
 func (q *AsynqQueueManager) getQueueName(queueId string) string {
-	return fmt.Sprintf("%s:", queueId)
+	return fmt.Sprintf("%s", queueId)
 }
 
 func (q *AsynqQueueManager) handleError(span obs.Span, status app_errors.Status, err error, description string, fields obs.Field) error {

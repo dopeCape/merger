@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { useMerger } from "@/lib/hooks/useMerger"
 
 type PopoverTriggerProps = React.ComponentPropsWithoutRef<typeof PopoverTrigger>
 interface ProjectSwitcherProps extends PopoverTriggerProps { }
@@ -48,6 +49,7 @@ export function ProjectSwitcher({ className }: ProjectSwitcherProps) {
 
   const { getDefaultEnvironment } = useEnvironments()
   const router = useRouter()
+  const { client } = useMerger()
   const params = useParams()
   const { pid } = params as { pid?: string }
 
@@ -75,13 +77,16 @@ export function ProjectSwitcher({ className }: ProjectSwitcherProps) {
       return
     }
     try {
-      const environment = getDefaultEnvironment()
-      console.log(environment)
-      if (environment) {
-        router.push(`/project/${projectId}/${environment.id}`)
+      const projectEnvironments = await client?.projects(projectId).listEnvironments()
+      if (projectEnvironments && projectEnvironments.items.length > 0) {
+        const defaultEnv = projectEnvironments.items[0]
+        console.log("default env ", defaultEnv)
+        router.push(`/project/${projectId}/${defaultEnv.id}`)
+      } else {
       }
     } catch (error) {
       console.error("Failed to navigate to project:", error)
+      // router.push(`/project/${projectId}`)
     }
 
     setOpen(false)
@@ -91,7 +96,6 @@ export function ProjectSwitcher({ className }: ProjectSwitcherProps) {
     return (
       <Button variant="outline" className={cn("w-[200px] justify-start", className)} disabled>
         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-        Loading projects...
       </Button>
     )
   }

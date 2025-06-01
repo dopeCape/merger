@@ -41,7 +41,7 @@ func InitDB(cfg Config) error {
 			return
 		}
 
-		if err := db.AutoMigrate(&en.User{}, &en.Project{}, &en.Environment{}); err != nil {
+		if err := db.AutoMigrate(&en.User{}, &en.Project{}, &en.Environment{}, &en.Queue{}, &en.Task{}, &en.Execution{}); err != nil {
 			initErr = fmt.Errorf("failed to run migrations: %w", err)
 			return
 		}

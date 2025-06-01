@@ -67,7 +67,7 @@ func RegisterRoutes() {
 		environmentHandler *handlers.EnvironmentHandler,
 		queuHandler *handlers.QueueHandler,
 		taskHandler *handlers.TaskHandler,
-
+		executionHandler *handlers.ExecutionHandler,
 	) {
 		group.Use(middlewares.TracingMiddleware(obs))
 		routes.RegisterHealthCheckRoutes(group)
@@ -78,6 +78,7 @@ func RegisterRoutes() {
 		routes.RegisterEnvironmentRoutes(group, environmentHandler, obs, authService, apikeyService)
 		routes.RegisterQueueRoutes(group, queuHandler, obs, authService, apikeyService)
 		routes.RegisterTaskRoutes(group, taskHandler, obs, authService, apikeyService)
+		routes.RegisterExecutionRoutes(group, executionHandler, obs, authService, apikeyService)
 	})
 
 	if err != nil {

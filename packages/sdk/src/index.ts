@@ -16,7 +16,6 @@ export {
   UpdateTaskInput,
 } from "./types/task"
 
-
 export {
   Project,
   CreateProjectInput,

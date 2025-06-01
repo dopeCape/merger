@@ -25,12 +25,6 @@ export default function EnvironmentLayoutComponent({
 
   useEffect(() => {
     if (isLoading) return;
-    const environment = getEnvironmentById(eid);
-    if (!environment) {
-      console.error(`Environment with ID ${eid} not found for project ${pid}`);
-      router.replace(`/project/${pid}`);
-      return;
-    }
     selectEnvironment(eid);
     setIsInitialized(true);
   }, [isLoading, pid, eid, getEnvironmentById, selectEnvironment, router]);

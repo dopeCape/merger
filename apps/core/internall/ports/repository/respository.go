@@ -33,6 +33,12 @@ type TaskFilter struct {
 	StartDate time.Time
 	EndDate   time.Time
 }
+type ExecutionFilter struct {
+	TaskId    string
+	Status    entity.Status
+	StartDate time.Time
+	EndDate   time.Time
+}
 
 type UserRepository interface {
 	GetUserById(ctx context.Context, id string) (*entity.User, error)
@@ -52,6 +58,14 @@ type TaskRepository interface {
 	GetTasks(ctx context.Context, filter TaskFilter, opts QueryOpts) (PaginatedResult[*entity.Task], error)
 	UpdateTask(ctx context.Context, task *entity.Task) (*entity.Task, error)
 	DeleteTask(ctx context.Context, id string) error
+}
+
+type ExecutionRepository interface {
+	CreateExecution(ctx context.Context, execution *entity.Execution) (*entity.Execution, error)
+	GetExecutionById(ctx context.Context, id string) (*entity.Execution, error)
+	GetExecutions(ctx context.Context, filter ExecutionFilter, opts QueryOpts) (PaginatedResult[*entity.Execution], error)
+	UpdateExecution(ctx context.Context, execution *entity.Execution) (*entity.Execution, error)
+	GetExecutionsByTaskId(ctx context.Context, taskId string, opts QueryOpts) (PaginatedResult[*entity.Execution], error)
 }
 
 type APIKeyRepository interface {
@@ -94,4 +108,5 @@ type Repository interface {
 	EnvironmentRepository
 	QueueRepository
 	TaskRepository
+	ExecutionRepository
 }

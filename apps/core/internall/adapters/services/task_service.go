@@ -128,7 +128,6 @@ func (s *TaskService) CreateTask(ctx context.Context, input CreateTaskInput) (*e
 		"type":      string(task.Type),
 	})
 
-	// Save to repository first
 	createdTask, err := s.repo.CreateTask(ctx, task)
 	if err != nil {
 		return nil, s.handleError(span, app_errors.InternalServerError, fmt.Errorf("Failed to create task in database: %w", err),
@@ -138,7 +137,6 @@ func (s *TaskService) CreateTask(ctx context.Context, input CreateTaskInput) (*e
 			})
 	}
 
-	// Based on type, enqueue the task appropriately
 	var internalId string
 	var enqueueErr error
 
@@ -155,7 +153,6 @@ func (s *TaskService) CreateTask(ctx context.Context, input CreateTaskInput) (*e
 	}
 
 	if enqueueErr != nil {
-		// If enqueue fails, update the task with error status
 		createdTask.Status = entity.Failed
 		createdTask.LastErr = enqueueErr.Error()
 		createdTask.LastErrAt = time.Now()
@@ -175,7 +172,6 @@ func (s *TaskService) CreateTask(ctx context.Context, input CreateTaskInput) (*e
 			})
 	}
 
-	// If enqueue succeeded and an internal ID was generated, update the task
 	if internalId != "" {
 		createdTask.InternalId = internalId
 		createdTask, err = s.repo.UpdateTask(ctx, createdTask)
